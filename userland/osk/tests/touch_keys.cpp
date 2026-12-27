@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent
 // Host tests for where the touch keyboard's keys are and what fingers on them send.
-#include "../TouchKeys.h"
+#include "../TouchLayout.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -17,7 +17,8 @@ static unsigned keyOf(unsigned usage) {
 }
 
 static void testLayout() {
-    unsigned quarters[kTouchRows] = {}, row = 0;
+    float quarters[kTouchRows] = {};
+    unsigned row = 0;
     std::set<unsigned> usages;
     for (const TouchKey &key : kTouchKeys) {
         assert(key.row == row || key.row == row + 1);  // touch_rect takes a row's keys to be neighbours in the table
@@ -26,7 +27,15 @@ static void testLayout() {
         assert(usages.insert(key.usage).second);
         assert((key.name == nullptr) == (key.mac != kTouchNoCode));
     }
-    for (unsigned sum : quarters) assert(sum == kTouchRowQuarters);
+    for (float sum : quarters) assert(sum == kTouchRowQuarters);
+
+    const auto docked = touch_board(kFull, kLetters, false, 1600, 500);
+    const TouchRect space = touch_rect(keyOf(kTouchSpace), 1600, 500);
+    assert(space.x == 375 && space.w == 625);
+    assert(touch_pick(&docked, 50, 450) == keyOf(kTouchGlobe));
+    assert(touch_pick(&docked, 1590, 250) == keyOf(0x28));
+    assert(touch_pick(&docked, 1350, 350) == keyOf(kTouchUp));
+    assert(touch_pick(&docked, 1350, 450) == keyOf(0x51));
 
     const float screens[][2] = {{1696, 1200}, {1200, 1696}, {3392, 2400}, {2400, 3392}, {1132, 800}, {800, 1132}};
     for (const auto &screen : screens) {
@@ -34,12 +43,13 @@ static void testLayout() {
         assert(h > 0 && h <= screen[1] * 0.4f);
         // In portrait there is room for square keys.
         if (w < screen[1]) assert(std::fabs(h / kTouchRows - w * 4 / kTouchRowQuarters) < 0.01f);
+        const auto physical = touch_board(kFull, kLetters, true, w, h);
         double area = 0;
         for (unsigned a = 0; a < kTouchKeyCount; ++a) {
             const TouchRect r = touch_rect(a, w, h);
             assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= w + 0.01f && r.y + r.h <= h + 0.01f);
             area += double(r.w) * r.h;
-            assert(touch_hit(r.x + r.w / 2, r.y + r.h / 2, w, h) == a);
+            assert(touch_pick(&physical, r.x + r.w / 2, r.y + r.h / 2) == a);
             for (unsigned b = 0; b < a; ++b) {
                 const TouchRect o = touch_rect(b, w, h);
                 assert(r.x + 0.01f >= o.x + o.w || o.x + 0.01f >= r.x + r.w || r.y + 0.01f >= o.y + o.h || o.y + 0.01f >= r.y + r.h);
@@ -47,7 +57,7 @@ static void testLayout() {
         }
         // As much as the keyboard and no overlap: no gap either.
         assert(std::fabs(area / (double(w) * h) - 1) < 1e-4);
-        assert(touch_hit(-1, h / 2, w, h) == kTouchKeyCount && touch_hit(w / 2, h, w, h) == kTouchKeyCount);
+        assert(touch_pick(&physical, -1, h / 2) == kTouchKeyCount && touch_pick(&physical, w / 2, h) == kTouchKeyCount);
     }
 }
 
@@ -192,7 +202,101 @@ static void testRelease() {
     assert(touch_up(&h.state, keyOf(kA), true).count == 0 && touch_up(&h.state, keyOf(kShift), true).count == 0 && h.idle());
 }
 
+static void testBoards() {
+    TouchState held = {};
+    for (unsigned code : std::vector<unsigned>{keyOf(kTouchHide), kSplit, kMerge, kFloat, kDrag, kPage, kMore, kSmaller, kLarger}) {
+        assert(touch_down(&held, code).count == 0);
+        assert(touch_up(&held, code, true).count == 0);
+    }
+    for (const auto &screen : std::vector<std::pair<float, float>>{{1696,1200}, {800,1132}, {1132,800}, {2400,3392}}) {
+        const auto [w, h] = screen;
+        const TouchRect l = touch_panel(kLeftHalf, w, h, 1), r = touch_panel(kRightHalf, w, h, 1);
+        assert(l.x == 0 && l.w < r.x && r.x + r.w == w && r.h == l.h);
+        for (float z : {.8f, 1.f, 1.6f}) {
+            const TouchRect f = touch_panel(kFloating, w, h, z);
+            assert(f.w > 0 && f.h > 0 && f.w < w && f.h < h);
+            for (auto page : {kLetters, kNumbers, kSymbols}) {
+                std::set<unsigned> letters;
+                unsigned spaces = 0;
+                for (auto type : {kLeftHalf, kRightHalf, kFloating}) {
+                    const TouchRect p = touch_panel(type, w, h, z);
+                    const TouchBoard b = touch_board(type, page, false, p.w, p.h);
+                    std::set<unsigned> local;
+                    for (unsigned i = 0; i < b.count; ++i) {
+                        const TouchSlot &slot = b.slots[i];
+                        const TouchRect a = slot.r;
+                        assert(a.x >= 0 && a.y >= 0 && a.w > 0 && a.h > 0);
+                        assert(a.x + a.w <= p.w + .01f && a.y + a.h <= p.h + .01f);
+                        assert(touch_pick(&b, a.x + a.w/2, a.y + a.h/2) == slot.code);
+                        for (unsigned j = 0; j < i; ++j) {
+                            const auto o = b.slots[j].r;
+                            assert(a.x + .01f >= o.x + o.w || o.x + .01f >= a.x + a.w ||
+                                   a.y + .01f >= o.y + o.h || o.y + .01f >= a.y + a.h);
+                        }
+                        const unsigned k = slot.code & ~kShifted;
+                        assert(k != kNone && k <= kLarger);
+                        local.insert(slot.code);
+                        if (k >= kNone) continue;
+                        unsigned usage = kTouchKeys[k].usage;
+                        if (usage == kTouchSpace) ++spaces;
+                        if (usage < 4 || usage > 29) continue;
+                        assert(page == kLetters);
+                        if (type != kFloating) {
+                            assert(letters.insert(usage).second);
+                            assert((type == kLeftHalf) == !!strchr("qwertasdfgzxcv", 'a' + usage - 4));
+                        }
+                    }
+                    assert(local.count(kDrag) && local.count(kPage));
+                    if (type != kLeftHalf) assert(local.count(kMerge) && local.count(keyOf(kTouchHide)));
+                    if (type == kFloating && page == kLetters)
+                        for (unsigned usage = 4; usage <= 29; ++usage) assert(local.count(keyOf(usage)));
+                    if (page != kLetters) assert(local.count(kMore));
+                }
+                assert(spaces == 3 && letters.size() == (page == kLetters ? 26 : 0));
+            }
+        }
+    }
+    const auto b = touch_board(kFull, kLetters, false, 1600, 500);
+    assert(touch_pick(&b, 1450, 350) == kSplit && touch_pick(&b, 1550, 350) == kFloat);
+    assert(touch_pick(&b, 1550, 299) == keyOf(0x28));
+    const auto shift = touch_board(kFull, kLetters, true, 1600, 500);
+    assert(touch_pick(&shift, 1450, 350) == keyOf(0x4b) && touch_pick(&shift, 1550, 350) == keyOf(0x4e));
+    assert(touch_position('?') == (kShifted | keyOf(0x38)));
+    assert(touch_position('!') == (kShifted | keyOf(0x1e)));
+    assert(touch_position('{') == (kShifted | keyOf(0x2f)));
+}
+
+static void testSplitZoom() {
+    for (const auto &screen : std::vector<std::pair<float, float>>{{1696,1200}, {800,1132}, {1132,800}, {1033,941}, {2400,3392}}) {
+        const auto [w, h] = screen;
+        TouchRect previous = {};
+        for (int step = 8; step <= 16; ++step) {
+            const float z = step / 10.f;
+            const auto l = touch_panel(kLeftHalf, w, h, z), r = touch_panel(kRightHalf, w, h, z);
+            assert(l.x == 0 && r.x + r.w == w && l.h == r.h && r.h < h);
+            assert(r.x - l.w >= l.w / 5);
+            assert(l.w >= previous.w && l.h >= previous.h);
+            if (step <= 12 || w == 1696) assert(l.w > previous.w && l.h > previous.h);
+            if (w == 1696) assert(l.w == roundf(1696 * .255f * z) && l.h == roundf(394 * z));
+            previous = l;
+            for (auto page : {kLetters, kNumbers, kSymbols}) {
+                const auto left = touch_board(kLeftHalf, page, false, l.w, l.h);
+                const float bar = left.slots[0].r.h;
+                assert(touch_pick(&left, l.w * .09f, bar/2) == keyOf(0x50));
+                assert(touch_pick(&left, l.w * .27f, bar/2) == keyOf(kTouchRight));
+                assert(touch_pick(&left, l.w * .5f, bar/2) == kDrag);
+                assert(touch_pick(&left, l.w * .73f, bar/2) == kSmaller);
+                assert(touch_pick(&left, l.w * .91f, bar/2) == kLarger);
+                for (unsigned i = 0; i < left.count; ++i)
+                    if (left.slots[i].code == kDrag) assert(left.slots[i].r.w >= bar * 1.5f);
+            }
+        }
+    }
+}
+
 int main() {
+    testSplitZoom();
+    testBoards();
     testLayout();
     testDescriptor();
     testKeys();

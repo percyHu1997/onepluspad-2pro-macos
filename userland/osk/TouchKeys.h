@@ -25,7 +25,7 @@ typedef struct {
     uint8_t usage;
     uint8_t mac;       // kVK_ code (HIToolbox Events.h) of a key whose legend the keyboard layout decides, or kTouchNoCode
     uint8_t row;
-    uint8_t quarters;  // width in quarters of a letter key
+    float quarters;    // width in quarters of a letter key
     const char *name;  // legend of the others; for the arrows and the last two the name of a system symbol
 } TouchKey;
 enum { kTouchNoCode = 0xff, kTouchRows = 5, kTouchRowQuarters = 64 };
@@ -36,18 +36,19 @@ static const TouchKey kTouchKeys[] = {
     {0x20, 0x14, 0, 4, NULL}, {0x21, 0x15, 0, 4, NULL}, {0x22, 0x17, 0, 4, NULL}, {0x23, 0x16, 0, 4, NULL}, {0x24, 0x1a, 0, 4, NULL},
     {0x25, 0x1c, 0, 4, NULL}, {0x26, 0x19, 0, 4, NULL}, {0x27, 0x1d, 0, 4, NULL}, {0x2d, 0x1b, 0, 4, NULL}, {0x2e, 0x18, 0, 4, NULL},
     {0x2a, kTouchNoCode, 0, 8, "delete"},
-    {0x2b, kTouchNoCode, 1, 10, "tab"}, {0x14, 0x0c, 1, 4, NULL}, {0x1a, 0x0d, 1, 4, NULL}, {0x08, 0x0e, 1, 4, NULL},
+    {0x2b, kTouchNoCode, 1, 6, "tab"}, {0x14, 0x0c, 1, 4, NULL}, {0x1a, 0x0d, 1, 4, NULL}, {0x08, 0x0e, 1, 4, NULL},
     {0x15, 0x0f, 1, 4, NULL}, {0x17, 0x11, 1, 4, NULL}, {0x1c, 0x10, 1, 4, NULL}, {0x18, 0x20, 1, 4, NULL}, {0x0c, 0x22, 1, 4, NULL},
-    {0x12, 0x1f, 1, 4, NULL}, {0x13, 0x23, 1, 4, NULL}, {0x2f, 0x21, 1, 4, NULL}, {0x30, 0x1e, 1, 4, NULL}, {0x31, 0x2a, 1, 6, NULL},
-    {kTouchCapsLock, kTouchNoCode, 2, 11, "caps lock"}, {0x04, 0x00, 2, 4, NULL}, {0x16, 0x01, 2, 4, NULL}, {0x07, 0x02, 2, 4, NULL},
+    {0x12, 0x1f, 1, 4, NULL}, {0x13, 0x23, 1, 4, NULL}, {0x2f, 0x21, 1, 4, NULL}, {0x30, 0x1e, 1, 4, NULL}, {0x31, 0x2a, 1, 10, NULL},
+    {kTouchCapsLock, kTouchNoCode, 2, 7, "caps lock"}, {0x04, 0x00, 2, 4, NULL}, {0x16, 0x01, 2, 4, NULL}, {0x07, 0x02, 2, 4, NULL},
     {0x09, 0x03, 2, 4, NULL}, {0x0a, 0x05, 2, 4, NULL}, {0x0b, 0x04, 2, 4, NULL}, {0x0d, 0x26, 2, 4, NULL}, {0x0e, 0x28, 2, 4, NULL},
-    {0x0f, 0x25, 2, 4, NULL}, {0x33, 0x29, 2, 4, NULL}, {0x34, 0x27, 2, 4, NULL}, {0x28, kTouchNoCode, 2, 9, "return"},
-    {0xe1, kTouchNoCode, 3, 13, "shift"}, {0x1d, 0x06, 3, 4, NULL}, {0x1b, 0x07, 3, 4, NULL}, {0x06, 0x08, 3, 4, NULL},
+    {0x0f, 0x25, 2, 4, NULL}, {0x33, 0x29, 2, 4, NULL}, {0x34, 0x27, 2, 4, NULL}, {0x28, kTouchNoCode, 2, 13, "return"},
+    {0xe1, kTouchNoCode, 3, 8, "shift"}, {0x1d, 0x06, 3, 4, NULL}, {0x1b, 0x07, 3, 4, NULL}, {0x06, 0x08, 3, 4, NULL},
     {0x19, 0x09, 3, 4, NULL}, {0x05, 0x0b, 3, 4, NULL}, {0x11, 0x2d, 3, 4, NULL}, {0x10, 0x2e, 3, 4, NULL}, {0x36, 0x2b, 3, 4, NULL},
-    {0x37, 0x2f, 3, 4, NULL}, {0x38, 0x2c, 3, 4, NULL}, {0xe5, kTouchNoCode, 3, 11, "shift"},
-    {kTouchGlobe, kTouchNoCode, 4, 4, "globe"}, {0xe0, kTouchNoCode, 4, 5, "control"}, {0xe2, kTouchNoCode, 4, 5, "option"},
-    {0xe3, kTouchNoCode, 4, 6, "command"}, {kTouchSpace, kTouchNoCode, 4, 19, "space"}, {0xe7, kTouchNoCode, 4, 5, "command"},
-    {0x50, kTouchNoCode, 4, 4, "arrow.left"}, {kTouchUp, kTouchNoCode, 4, 4, "arrow.up"}, {0x51, kTouchNoCode, 4, 4, "arrow.down"},
+    {0x37, 0x2f, 3, 4, NULL}, {0x38, 0x2c, 3, 4, NULL}, {0xe5, kTouchNoCode, 3, 4, "shift"},
+    {kTouchUp, kTouchNoCode, 3, 4, "arrow.up"}, {0x4b, kTouchNoCode, 3, 4, "pg up"}, {0x4e, kTouchNoCode, 3, 4, "pg dn"},
+    {kTouchGlobe, kTouchNoCode, 4, 3.75, "globe"}, {0xe0, kTouchNoCode, 4, 3.75, "ctrl"}, {0xe2, kTouchNoCode, 4, 3.75, "opt"},
+    {0xe3, kTouchNoCode, 4, 3.75, "cmd"}, {kTouchSpace, kTouchNoCode, 4, 25, "space"}, {0xe7, kTouchNoCode, 4, 8, "cmd"},
+    {0x50, kTouchNoCode, 4, 4, "arrow.left"}, {0x51, kTouchNoCode, 4, 4, "arrow.down"},
     {kTouchRight, kTouchNoCode, 4, 4, "arrow.right"}, {kTouchHide, kTouchNoCode, 4, 4, "keyboard.chevron.compact.down"},
 };
 enum { kTouchKeyCount = sizeof(kTouchKeys) / sizeof(kTouchKeys[0]) };
@@ -69,21 +70,12 @@ typedef struct {
 
 // From the top left corner of a keyboard of that size. The keys cover it without a gap: a touch between two legends still counts.
 static inline TouchRect touch_rect(unsigned key, float width, float height) {
-    unsigned before = 0;
+    float before = 0;
     for (unsigned i = key; i-- > 0 && kTouchKeys[i].row == kTouchKeys[key].row;) before += kTouchKeys[i].quarters;
     const float x = width * before / kTouchRowQuarters, end = width * (before + kTouchKeys[key].quarters) / kTouchRowQuarters;
     const float y = height * kTouchKeys[key].row / kTouchRows, bottom = height * (kTouchKeys[key].row + 1) / kTouchRows;
     const TouchRect r = {x, y, end - x, bottom - y};
     return r;
-}
-
-// The key at a point, kTouchKeyCount outside the keyboard.
-static inline unsigned touch_hit(float x, float y, float width, float height) {
-    for (unsigned key = 0; key < kTouchKeyCount; ++key) {
-        const TouchRect r = touch_rect(key, width, height);
-        if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return key;
-    }
-    return kTouchKeyCount;
 }
 
 // The input report of kTouchDescriptor. A bit for each key: any number can be down, and none waits for another to lift.
@@ -155,6 +147,7 @@ static inline void touch_unlatch(TouchState *s, TouchReports *out) {
 
 static inline TouchReports touch_down(TouchState *s, unsigned key) {
     TouchReports out = {{{0, 0, {0}}}, 0};
+    if (key >= kTouchKeyCount || kTouchKeys[key].usage == kTouchHide) return out;
     const uint8_t modifier = touch_modifier(key), usage = kTouchKeys[key].usage;
     const bool again = s->fingers[key]++ > 0;
     if (s->taken) touch_unlatch(s, &out);
@@ -177,6 +170,7 @@ static inline TouchReports touch_down(TouchState *s, unsigned key) {
 // TAPPED: the finger was on the key for a tap, not to hold it.
 static inline TouchReports touch_up(TouchState *s, unsigned key, bool tapped) {
     TouchReports out = {{{0, 0, {0}}}, 0};
+    if (key >= kTouchKeyCount || kTouchKeys[key].usage == kTouchHide) return out;
     const uint8_t modifier = touch_modifier(key);
     if (!s->fingers[key] || --s->fingers[key]) return out;
     if (!modifier) {
