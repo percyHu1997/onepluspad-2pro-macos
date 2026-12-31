@@ -5,6 +5,7 @@
   "objects": "@OUT@/native-kexts/Sm8750Gpu/objects.json",
   "start": "_native_kext_start",
   "stop": "_native_kext_stop",
+  "stands_in_for": ["com.apple.driver.AppleM2ScalerCSCDriver"],
   "libraries": {
     "org.erhai.driver.ARMPlatformStandIn": "1.0.0",
     "com.apple.iokit.IOGraphicsFamily": "1.0.0b1",
@@ -23,6 +24,12 @@
       "IOProviderClass": "IOPlatformExpertDevice",
       "IOProbeScore": 100,
       "IOMatchCategory": "Sm8750Gpu"
+    },
+    "AppleM2ScalerCSCDriver": {
+      "CFBundleIdentifier": "org.erhai.driver.Sm8750Gpu",
+      "IOClass": "AppleM2ScalerCSCDriver",
+      "IOProviderClass": "NativeAdrenoGpuPublished",
+      "IOMatchCategory": "AppleM2ScalerCSCDriver"
     },
     "AGXAccelerator": {
       "CFBundleIdentifier": "org.erhai.driver.Sm8750Gpu",
