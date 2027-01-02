@@ -3305,9 +3305,12 @@ bool NativeGopDisplay::createDisplayAttributes()
         if (!(appendString(transport, "Upstream", "Other") && appendString(transport, "Downstream", "Other")))
             break;
         const uint64_t maxSrcTotal = uint64_t(source.width) * source.height;
+        // AppleDisplay::update_display_limits (26C91) ignores a zero size limit. Ask for plain panel frames explicitly:
+        // CoreVideo on this board rejects the panel's '&BGA' format when wrapping an IOSurface (-6680).
         if (!(appendNumber(sourceLimits, "MaxSrcBufferWidth", 16384) && appendNumber(sourceLimits, "MaxSrcBufferHeight", 16384) &&
               appendNumber(sourceLimits, "MaxSrcRectWidth", 8192) && appendNumber(sourceLimits, "MaxSrcRectTotal", maxSrcTotal) &&
-              appendNumber(sourceLimits, "IOMFBMaxCompressedSizeInBytes", 0)))
+              appendNumber(sourceLimits, "IOMFBMaxCompressedSizeInBytes", 0) &&
+              (isExternal() || appendNumber(sourceLimits, "IOMFBCompressionSupport", 0))))
             break;
         // One flattened desktop canvas is handed to IOMFB and split across the four VIG pipes by Sm8750Dpu.
         OSArray *pipeWidths = OSArray::withCapacity(4), *pipeHeights = OSArray::withCapacity(4);
